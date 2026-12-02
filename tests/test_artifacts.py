@@ -56,25 +56,15 @@ def test_artifact_id_maximum_is_compatible_with_repository_paths():
 
 
 def test_all_delivered_example_artifacts_validate_and_pin_existing_inputs():
-    import hashlib
-    examples = Path(__file__).resolve().parent.parent / "examples"
-    groups = [(examples / "artifacts").glob("*.v1.md"),
-              (examples / "literature-record" / "artifacts").glob("*/*/v*.md")]
-    for group in groups:
-        records = [parse_markdown(path.read_text(encoding="utf-8"))[0] for path in group]
-        assert {item["artifact_type"] for item in records} == set(ARTIFACT_TYPES)
-        versions = {(item["id"], item["version"]) for item in records}
-        for record in records:
-            for ref in record["input_refs"]:
-                assert (ref["id"], ref["version"]) in versions
+    examples = Path(__file__).resolve().parent.parent / "examples" / "artifacts"
+    records = [parse_markdown(path.read_text(encoding="utf-8"))[0] for path in examples.glob("*.v1.md")]
+    assert {item["artifact_type"] for item in records} == set(ARTIFACT_TYPES)
+    versions = {(item["id"], item["version"]) for item in records}
+    for record in records:
+        for ref in record["input_refs"]:
+            assert (ref["id"], ref["version"]) in versions
     for artifact_type in ARTIFACT_TYPES:
         Draft202012Validator.check_schema(get_schema(artifact_type))
-    # Evidence archives preserve exact executed bytes, including line endings.
-    archive = examples / "literature-record"
-    for path in (archive / "artifacts/result").glob("*/v*.md"):
-        metadata, _ = parse_markdown(path.read_text(encoding="utf-8"))
-        for item in metadata["data"] + metadata["code"]:
-            assert hashlib.sha256((archive / item["path"]).read_bytes()).hexdigest() == item["sha256"]
 
 
 def test_duplicate_yaml_fields_and_aliases_rejected():

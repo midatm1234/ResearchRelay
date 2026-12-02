@@ -53,8 +53,7 @@ the same character set with a 96-character bound, leaving room for generated
 result/review prefixes. References use the exact artifact ID, which may differ
 from the execution task ID (the service's task definition ID is `task-<task-id>`).
 
-Schema examples are in `examples/artifacts/`; executed literature records are in
-`examples/literature-record/`. The verified literature corpus lives in `projects/agentic-collaboration/sources/`,
+Schema examples are in `examples/artifacts/`. The verified literature corpus lives in `projects/agentic-collaboration/sources/`,
 with its index, search record, synthesis, questions, and proposed tasks alongside
 it. Running `researchrelay demo --offline` creates fresh versioned execution records from
 these notes. The workflow result records data/code/configuration/environment

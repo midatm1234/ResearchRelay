@@ -16,3 +16,7 @@ def isolated_project_environment(monkeypatch, tmp_path):
     monkeypatch.setenv("RESEARCHRELAY_GITHUB_URL", "")
     monkeypatch.setenv("RESEARCHRELAY_DB", str(tmp_path/"implicit-project"/"state.db"))
     monkeypatch.setenv("RESEARCHRELAY_REPO", str(tmp_path/"implicit-project"/"record"))
+    monkeypatch.setenv("RESEARCHRELAY_HACKATHON_HOME", str(tmp_path/"hackathon-home"))
+    # A developer's .env (loaded at import by config.py) must not pick a real model provider in tests.
+    for key in ("AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_API_KEY", "AZURE_OPENAI_DEPLOYMENT", "AZURE_OPENAI_API_VERSION", "DEPLOYMENT_NAME"):
+        monkeypatch.delenv(key, raising=False)

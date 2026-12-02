@@ -219,14 +219,23 @@ function renderArtifacts(artifacts) {
     return node('div', { class: 'artifact-row' }, [node('span', { class: 'artifact-icon', text: { meeting: '▤', task: '☷', result: '⌁', review: '◎', decision: '◇' }[metadata.artifact_type || artifact.artifact_type] || '▤' }), node('div', { class: 'artifact-main' }, [node('button', { text: metadata.title || metadata.objective || id, onclick: () => showArtifact(id, version) }), node('div', { class: 'artifact-meta', text: `${cap(metadata.artifact_type || artifact.artifact_type)} · ${cap(metadata.producing_agent || metadata.responsible_participant || 'Shared record')} · ${timeAgo(metadata.updated_at || metadata.created_at)}` })]), node('span', { class: 'artifact-version', text: `v${version}` }), node('button', { class: 'text-button download-link', text: '↓', title: 'Download Markdown', 'aria-label': `Download ${id} Markdown`, onclick: () => downloadArtifact(id, version) })]);
   }));
 }
+const EVENT_LABELS = { task_claimed: 'Claimed', artifact_recorded: 'Recorded', result_submitted: 'Result submitted', review_approved: 'Review approved',
+  revision_requested: 'Revision requested', task_blocked: 'Blocked', task_canceled: 'Canceled', task_retried: 'Retried', task_queued: 'Queued',
+  scope_approved: 'Scope approved', decision_requested: 'Decision needed', decision_resolved: 'Decision recorded', repository_updated: 'Repository updated',
+  lease_expired: 'Claim expired' };
 function eventDescription(event) {
   let detail = event.detail;
   if (typeof detail === 'string' && detail.startsWith('{')) {
     try { detail = JSON.parse(detail); } catch { /* Ordinary event text. */ }
   }
-  if (typeof detail === 'string' && detail.length < 170) return detail;
-  if (detail && typeof detail === 'object') return detail.message || detail.rationale || detail.reason || detail.title || `${cap(event.kind)}${event.task_id ? ` · ${event.task_id}` : ''}`;
-  return `${cap(event.kind)}${event.task_id ? ` · ${event.task_id}` : ''}`;
+  if (detail && typeof detail === 'object') detail = detail.message || detail.rationale || detail.reason || detail.title || detail.detail || '';
+  detail = String(detail || '');
+  const claim = event.kind === 'task_claimed' && detail.match(/^(.*?); attempt (\d+)$/);
+  if (claim) detail = `${cap(claim[1])}, attempt ${claim[2]}`;
+  detail = detail.replace(/\b([\w.-]+)@(\d+)\b/g, '$1 v$2');  // artifact@version reads as "artifact v1"
+  const heading = `${EVENT_LABELS[event.kind] || cap(event.kind)}${event.task_id ? ` · ${event.task_id}` : ''}`;
+  const text = detail ? `${heading}: ${detail}` : heading;
+  return text.length > 170 ? `${text.slice(0, 167)}…` : text;
 }
 function renderActivity(events) {
   if (!events.length) { clear($('activity-list'), [empty('Ready for the first update.', 'Claims, results, reviews, and decisions are recorded as they happen.')]); return; }
@@ -478,6 +487,7 @@ function renderSharedProject(project) {
   $('sync-status').textContent = cap(status);
   $('sync-status').className = `sync-status ${sync.error || /error|conflict|offline/.test(status) ? 'error' : repository ? 'configured' : ''}`;
   $('participant-label').textContent = cap(project.participant || 'human');
+  $('participant-avatar').textContent = cap(project.participant || 'human').split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase();
   $('configure-project-button').hidden = Boolean(managedProject || (project.participant && project.participant !== 'human'));
   $('sync-project-button').disabled = !repository;
   $('knowledge-header').hidden = !repository;

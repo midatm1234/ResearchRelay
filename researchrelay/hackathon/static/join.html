@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Join an event · ResearchRelay</title>
+  <link rel="icon" href="/static/hk/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/hk/hk.css">
+  <script defer src="/static/hk/hk-common.js"></script>
+  <script defer src="/static/hk/join.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the form</a>
+<header class="topbar">
+  <a class="brand" href="/"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#24796d"/><path d="M13 35V16h6v4c3-4 6-5 10-4v6c-6-1-10 1-10 6v7z" fill="#fff"/><path d="M29 10h10v10h-4v-4L26 25l-3-3 9-8h-3z" fill="#fff"/></svg><span>ResearchRelay <span class="brand-sub">Events</span></span></a>
+  <span class="spacer"></span>
+  <a class="btn ghost small" href="/organize">Organizer console</a>
+</header>
+<main id="main" class="page narrow">
+  <section class="join-hero">
+    <h1>Learn to build with AI agents</h1>
+    <p class="muted">Agents, tools, Agent Skills, MCP and more, taught from the basics by an AI tutor that adapts to you.</p>
+  </section>
+
+  <div id="already" class="notice row between" hidden></div>
+
+  <div class="stepper" aria-hidden="true">
+    <span data-n="1" id="dot-code" class="on">Event code</span><i></i>
+    <span data-n="2" id="dot-profile">About you</span><i></i>
+    <span data-n="3" id="dot-done">Start learning</span>
+  </div>
+
+  <section id="step-code" class="card">
+    <form id="code-form" class="stack" novalidate>
+      <div class="field">
+        <label for="code">Event code</label>
+        <input id="code" class="code-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKLM" required>
+        <small class="muted">Your organizers show it on screen or send it to you.</small>
+      </div>
+      <button class="btn primary large block" type="submit">Continue</button>
+      <p id="code-error" class="notice err" role="alert" hidden></p>
+      <p class="muted center">Joined before? <button class="btn ghost small" type="button" id="show-resume">Use your personal code</button></p>
+    </form>
+  </section>
+
+  <section id="step-resume" class="card" hidden>
+    <h2>Welcome back</h2>
+    <form id="resume-form" class="stack" novalidate>
+      <div class="field"><label for="resume-event">Event code</label><input id="resume-event" class="code-input" type="text" autocomplete="off" required></div>
+      <div class="field"><label for="resume-code">Your personal code</label><input id="resume-code" class="code-input" type="text" autocomplete="off" required>
+        <small class="muted">You got this when you joined. It is also on your profile.</small></div>
+      <div class="row between"><button class="btn ghost small" type="button" id="hide-resume">Back</button><button class="btn primary" type="submit">Continue</button></div>
+      <p id="resume-error" class="notice err" role="alert" hidden></p>
+    </form>
+  </section>
+
+  <section id="step-profile" class="stack" hidden>
+    <div class="card" id="event-card"></div>
+    <form id="join-form" class="card" novalidate>
+      <h2>About you</h2>
+      <div class="field"><label for="name">Your name</label><input id="name" type="text" maxlength="60" autocomplete="name" required></div>
+      <div class="field"><label for="email">Email <span id="email-optional" class="muted">(optional)</span></label>
+        <input id="email" type="email" maxlength="200" autocomplete="email"></div>
+      <fieldset>
+        <legend><strong>Your experience with AI agents</strong></legend>
+        <div id="levels"></div>
+        <small class="muted">The tutor uses this to pitch things right. You can change it later.</small>
+      </fieldset>
+      <div class="field"><label for="goals">What do you want to get out of this? <span class="muted">(optional)</span></label>
+        <textarea id="goals" maxlength="500" placeholder="For example: build an MCP server for our lab's database"></textarea></div>
+      <div class="field" id="track-field" hidden><label for="track">Track you are most interested in</label><select id="track"></select></div>
+      <div class="row between"><button class="btn ghost small" type="button" id="back">Use a different code</button><button class="btn primary" type="submit">Join the event</button></div>
+      <p id="join-error" class="notice err" role="alert" hidden></p>
+    </form>
+  </section>
+
+  <section id="step-done" class="card stack" hidden>
+    <h2>You're in!</h2>
+    <p>Save your personal code. With it and the event code you can get back in from another device or browser.</p>
+    <p class="code-big" id="resume-display"></p>
+    <div class="row between"><button class="btn" id="copy-resume" type="button">Copy personal code</button><a class="btn primary large" href="/learn">Go to the event</a></div>
+  </section>
+
+  <div class="features" id="features">
+    <div><span class="avatar" data-icon="book"></span><strong>From the basics</strong>Short lessons with checkpoints, ordered for your level.</div>
+    <div><span class="avatar" data-icon="message"></span><strong>A tutor beside you</strong>Ask anything; it knows the lesson you are on.</div>
+    <div><span class="avatar" data-icon="users"></span><strong>Build together</strong>Form a team, check in, submit and get feedback.</div>
+  </div>
+</main>
+</body>
+</html>

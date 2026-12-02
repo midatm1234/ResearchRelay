@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Organizer console · ResearchRelay</title>
+  <link rel="icon" href="/static/hk/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/hk/hk.css">
+  <link rel="stylesheet" href="/static/hk/hk-visuals.css">
+  <script defer src="/static/hk/hk-common.js"></script>
+  <script defer src="/static/hk/hk-visuals.js"></script>
+  <script defer src="/static/hk/hk-qr.js"></script>
+  <script defer src="/static/hk/organize.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <a class="brand" href="/organize"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#24796d"/><path d="M13 35V16h6v4c3-4 6-5 10-4v6c-6-1-10 1-10 6v7z" fill="#fff"/><path d="M29 10h10v10h-4v-4L26 25l-3-3 9-8h-3z" fill="#fff"/></svg><span>ResearchRelay <span class="brand-sub">Organizer</span></span></a>
+  <span class="spacer"></span>
+  <span id="who" class="muted hide-sm"></span>
+  <button id="logout" class="btn small" type="button" hidden>Sign out</button>
+</header>
+
+<main id="main" class="page">
+  <section id="login" class="narrow" hidden>
+    <div class="card stack">
+      <div><p class="eyebrow">Organizer console</p><h1>Sign in</h1></div>
+      <p id="login-error" class="notice err" role="alert" hidden></p>
+      <div id="github-signin" class="stack" hidden>
+        <a id="github-link" class="btn primary block large" href="/api/org/github/login"><svg class="mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Sign in with GitHub</a>
+        <p class="muted">For organizers added by GitHub username with <code>researchrelay hackathon organizer add --github USERNAME</code>.</p>
+        <button id="show-key" class="btn ghost small" type="button">Use an organizer key instead</button>
+      </div>
+      <form id="login-form" class="stack">
+        <p class="muted">Use the organizer key printed by <code>researchrelay hackathon serve</code> the first time it ran, or create one with
+          <code>researchrelay hackathon organizer add --name "Your name"</code>.</p>
+        <div class="field"><label for="key">Organizer key</label><input id="key" type="password" autocomplete="current-password" required></div>
+        <button class="btn primary block" type="submit">Sign in</button>
+      </form>
+      <div id="github-setup" class="setup-note" hidden>
+        <hr class="divider">
+        <p><strong>Sign in with GitHub instead of a key</strong></p>
+        <p class="muted">GitHub sign-in isn't set up on this server yet. To turn it on:</p>
+        <ol class="muted">
+          <li id="github-setup-address" hidden>Serve with <code>--public-url https://YOUR-ADDRESS</code>: GitHub has to return to an address browsers can open.</li>
+          <li>Register a <a href="https://github.com/settings/applications/new" target="_blank" rel="noopener noreferrer">GitHub OAuth app</a>
+            with the callback URL <code id="github-callback"></code></li>
+          <li>Put its client ID and a client secret in <code>.env</code> as <code>RESEARCHRELAY_HACKATHON_GITHUB_CLIENT_ID</code> and
+            <code>RESEARCHRELAY_HACKATHON_GITHUB_CLIENT_SECRET</code>, then restart <code>researchrelay hackathon serve</code>.</li>
+          <li>Add organizers by GitHub username: <code>researchrelay hackathon organizer add --github USERNAME</code></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <div id="app" class="split" hidden>
+    <nav class="side-nav" aria-label="Console">
+      <button type="button" class="btn primary" id="new-event">New event</button>
+      <div class="section-label">Events</div>
+      <div id="event-list"></div>
+      <div class="section-label">Agent</div>
+      <button type="button" class="nav-item" data-route="library"><span class="grow"><strong>Lesson library</strong><small class="muted">Built-in and your own lessons</small></span></button>
+      <button type="button" class="nav-item" data-route="playbook"><span class="grow"><strong>Teaching playbook</strong><small class="muted">What the agent has learned</small></span></button>
+    </nav>
+    <section id="content" tabindex="-1"></section>
+  </div>
+</main>
+</body>
+</html>

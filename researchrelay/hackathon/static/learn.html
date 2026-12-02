@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Event · ResearchRelay</title>
+  <link rel="icon" href="/static/hk/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/hk/hk.css">
+  <link rel="stylesheet" href="/static/hk/hk-visuals.css">
+  <script defer src="/static/hk/hk-common.js"></script>
+  <script defer src="/static/hk/hk-visuals.js"></script>
+  <script defer src="/static/hk/learn.js"></script>
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+<header class="topbar">
+  <a class="brand" href="/learn#home"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#24796d"/><path d="M13 35V16h6v4c3-4 6-5 10-4v6c-6-1-10 1-10 6v7z" fill="#fff"/><path d="M29 10h10v10h-4v-4L26 25l-3-3 9-8h-3z" fill="#fff"/></svg><span id="event-name">Loading…</span></a>
+  <span id="phase" class="badge accent"></span>
+  <span id="countdown" class="muted hide-sm"></span>
+  <span class="spacer"></span>
+  <button id="profile-button" class="btn ghost small" type="button" aria-label="Your profile"><span class="avatar" id="avatar">?</span></button>
+</header>
+<main class="page">
+  <nav class="tabs" role="tablist" aria-label="Event sections" id="tabs"></nav>
+  <div class="learn-layout">
+    <section id="view" tabindex="-1" aria-live="polite"></section>
+    <aside class="card tutor-panel" id="tutor" aria-label="Tutor">
+      <div class="tutor-head"><span class="avatar" id="tutor-avatar"></span><div class="grow"><strong id="tutor-name">Tutor</strong><br><small class="muted" id="tutor-context">Ask me anything about agents, tools, skills or MCP.</small></div></div>
+      <div class="tutor-log" id="tutor-log" aria-live="polite"></div>
+      <div class="chips" id="tutor-chips" aria-label="Suggested questions"></div>
+      <form class="tutor-form" id="tutor-form">
+        <label class="sr-only" for="tutor-input">Message the tutor</label>
+        <textarea id="tutor-input" maxlength="4000" rows="1" placeholder="Ask a question…"></textarea>
+        <button class="btn primary" type="submit">Send</button>
+      </form>
+    </aside>
+  </div>
+  <button class="btn primary fab" type="button" id="tutor-fab">Ask the tutor</button>
+</main>
+</body>
+</html>

@@ -235,11 +235,6 @@ class GitHubClient:
         return [{'sha':item['sha'],'html_url':item.get('html_url'),'message':item.get('commit',{}).get('message',''),
                  'author':(item.get('author') or {}).get('login'),'committed_at':item.get('commit',{}).get('committer',{}).get('date')} for item in values]
 
-    def invite_collaborator(self,owner,repo,username,permission='push'):
-        if permission not in {'pull','triage','push','maintain','admin'}:
-            raise GitHubError('Choose an explicit supported GitHub collaborator permission.',422,kind='validation')
-        return self._request('PUT',f'/repos/{_component(owner,True)}/{_component(repo)}/collaborators/{_component(username,True)}',payload={'permission':permission})
-
     def _commit_tree(self,owner,repo,commit):
         value=self._request('GET',f'/repos/{_component(owner,True)}/{_component(repo)}/git/commits/{_sha(commit)}')
         try:tree=_sha(value['tree']['sha'])

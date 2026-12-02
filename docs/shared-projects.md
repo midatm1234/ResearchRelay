@@ -84,7 +84,7 @@ For explicitly requested publication to the GitHub test branch:
 mamba run -n researchrelay researchrelay literature-pilot --remote git@github.com:midatm1234/ResearchRelay.git --branch SRTD_DT_test --live
 ```
 
-Live publication is permitted only on the authorized `SRTD_DT_test` branch and requires the invoking Git principal's permissions. It adds unique run-suffixed Markdown under `projects/agentic-collaboration/pilot/` and generated workflow records. Two application participants share that service Git principal; neither distinct GitHub account access nor paid model inference is implied. The agents are command adapters using verified source context. Use the summary's `github_transport_live` and `model_inference_live` flags and the verification report to determine what was actually exercised.
+Live publication is permitted only on the authorized `SRTD_DT_test` branch and requires the invoking Git principal's permissions. It adds unique run-suffixed Markdown under `projects/agentic-collaboration/pilot/` and generated workflow records. Two application participants share that service Git principal; neither distinct GitHub account access nor paid model inference is implied. The agents are command adapters using verified source context. Use the summary's `github_transport_live` and `model_inference_live` flags to determine what was actually exercised.
 
 ## Context and publication bounds
 
@@ -94,4 +94,4 @@ A direct push that conflicts with repository protection is rejected. Use your ap
 
 ## Verification boundaries
 
-The repeatable two-participant pilot uses independent sessions with a local bare remote; it can test fetching, publication, stale/concurrent edits, and failure handling without credentials. A live SSH publication to the shared GitHub branch demonstrates actual remote transport separately. Provider API tests use explicit mock transports unless the verification report names a live call. Do not infer model execution from a saved provider profile or from a successful Git push. Consult the final test report for which live/model/macOS paths actually ran.
+The repeatable two-participant pilot uses independent sessions with a local bare remote; it can test fetching, publication, stale/concurrent edits, and failure handling without credentials. A live SSH publication to the shared GitHub branch demonstrates actual remote transport separately. Provider API tests use explicit mock transports. Do not infer model execution from a saved provider profile or from a successful Git push.

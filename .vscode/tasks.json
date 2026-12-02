@@ -4,7 +4,10 @@
     {
       "label": "ResearchRelay: serve (stops when window closes)",
       "type": "shell",
-      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}\\scripts\\researchrelay.ps1\" run",
+      "command": "\"${workspaceFolder}/scripts/researchrelay.sh\" run",
+      "windows": {
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}\\scripts\\researchrelay.ps1\" run"
+      },
       "isBackground": true,
       "problemMatcher": [],
       "presentation": {

@@ -229,6 +229,13 @@ def test_vscode_tasks_debugger_and_actual_module_entrypoint():
     root=Path(__file__).resolve().parents[1]
     tasks=json.loads((root/'.vscode/tasks.json').read_text())
     for task in tasks['tasks']:
+        if task['type']=='shell':
+            # The foreground service task runs the platform's service script, which must exist and support `run`.
+            assert 'scripts/researchrelay.sh" run' in task['command']
+            assert 'researchrelay.ps1" run' in task['windows']['command']
+            for script in ('researchrelay.sh','researchrelay.ps1'):
+                assert 'run' in (root/'scripts'/script).read_text()
+            continue
         assert task['type']=='process' and task['command']=='${command:python.interpreterPath}'
         if task['args'][1]=='researchrelay':
             module_help=subprocess.run([sys.executable,*task['args'][:3],'--help'],cwd=root,

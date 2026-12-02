@@ -123,20 +123,12 @@ def test_repository_creation_is_explicit_private_and_uses_correct_owner_endpoint
     assert len(calls)==2
 
 
-def test_branch_creation_and_explicit_collaborator_invitation():
-    calls=[]
+def test_branch_creation():
     def github(request):
-        calls.append(request)
-        if request.method=='POST':
-            assert request.url.path.endswith('/git/refs')
-            assert json.loads(request.content)=={'ref':'refs/heads/project/review','sha':A}
-            return httpx.Response(201,json={'ref':'refs/heads/project/review','object':{'sha':A}})
-        assert request.method=='PUT' and request.url.path.endswith('/collaborators/bob')
-        assert json.loads(request.content)=={'permission':'pull'}
-        return httpx.Response(201,json={'id':123})
-    c=client(github)
-    c.create_branch('alice','research','project/review',sha=A)
-    assert c.invite_collaborator('alice','research','bob',permission='pull')['id']==123
+        assert request.method=='POST' and request.url.path.endswith('/git/refs')
+        assert json.loads(request.content)=={'ref':'refs/heads/project/review','sha':A}
+        return httpx.Response(201,json={'ref':'refs/heads/project/review','object':{'sha':A}})
+    assert client(github).create_branch('alice','research','project/review',sha=A)['ref']=='refs/heads/project/review'
 
 
 def test_incomplete_tree_is_never_treated_as_complete_project_context():

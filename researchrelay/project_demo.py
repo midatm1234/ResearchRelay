@@ -159,5 +159,3 @@ class LocalGitHubClient:
             "--format=%H%x00%s%x00%an%x00%aI").stdout.decode().splitlines()
         return [dict(sha=parts[0],commit=dict(message=parts[1],author=dict(name=parts[2],date=parts[3])),html_url="")
                 for parts in (row.split("\0") for row in data)]
-    def invite_collaborator(self,*args,**kwargs):
-        raise GitHubError("Demo collaborators already have local access; no invitations were sent.",409)

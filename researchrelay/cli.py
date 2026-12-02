@@ -7,9 +7,15 @@ import os
 import hashlib
 import httpx
 from pathlib import Path
+import sys
 
 
 def main(argv: list[str] | None = None) -> None:
+    if (sys.argv[1:] if argv is None else argv)[:1] == ['hackathon']:
+        # Hackathon commands read .env from the folder they run in (and its parents), like `serve` does.
+        # Variables already set in the shell win over the file.
+        from dotenv import find_dotenv, load_dotenv
+        load_dotenv(find_dotenv(usecwd=True))
     parser = argparse.ArgumentParser(prog="researchrelay", description="Experimental artifact-first scientific coordination")
     commands = parser.add_subparsers(dest="command", required=True)
     serve = commands.add_parser("serve", help="Start the local coordinator and dashboard")
@@ -35,7 +41,7 @@ def main(argv: list[str] | None = None) -> None:
     worker.add_argument("--participant", required=True)
     worker.add_argument("--repo", required=True, help="Participant's local project clone or empty directory")
     worker.add_argument("--mode", choices=["claude", "manual"], help="Legacy explicit Claude/manual selection")
-    worker.add_argument("--provider", choices=['claude-cli','openai-responses','openai-compatible','command','manual','vscode'])
+    worker.add_argument("--provider", choices=['claude-cli','openai-responses','openai-compatible','azure-openai','command','manual','vscode'])
     worker.add_argument("--model")
     worker.add_argument("--base-url")
     worker.add_argument("--api-key-env", help="Provider credential environment variable name; never its value")
@@ -86,13 +92,18 @@ def main(argv: list[str] | None = None) -> None:
         action_parser = agent_commands.add_parser(action)
         action_parser.add_argument('--server',default=os.getenv('RESEARCHRELAY_SERVER', 'http://127.0.0.1:8000'))
         if action=='configure':
-            action_parser.add_argument('--provider',required=True,choices=['claude-cli','openai-responses','openai-compatible','command','manual','vscode'])
+            action_parser.add_argument('--provider',required=True,choices=['claude-cli','openai-responses','openai-compatible','azure-openai','command','manual','vscode'])
             action_parser.add_argument('--model')
             action_parser.add_argument('--base-url')
             action_parser.add_argument('--api-key-env')
             action_parser.add_argument('--command-file')
             action_parser.add_argument('--allowed-tools')
+    from .hackathon.cli import add_commands as _add_hackathon_commands, run as _run_hackathon
+    _add_hackathon_commands(commands)
     args = parser.parse_args(argv)
+    if args.command=='hackathon':
+        _run_hackathon(args,parser)
+        return
     if args.command in {'project','agent'}:
         try:
             outcome = _shared_command(args)

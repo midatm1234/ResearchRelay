@@ -23,6 +23,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--browser', action='store_true', help='Run the full browser workflow instead of the API pilot.')
     parser.add_argument('--screenshot', help='Keep browser screenshots at this path instead of the temporary workspace.')
+    parser.add_argument('--executable', help='With --browser: an installed Chrome/Edge to use instead of Playwright\'s Chromium.')
     args = parser.parse_args()
     screenshot = Path(args.screenshot).expanduser().resolve() if args.screenshot else None
     checkout = Path(__file__).resolve().parent.parent
@@ -54,7 +55,8 @@ def main():
                         client.get(route).raise_for_status()
                     if args.browser:
                         subprocess.run([sys.executable, str(checkout/'scripts/ui_smoke.py'), '--url', server_url,
-                                        '--screenshot', str(screenshot or workspace/'dashboard.png')],
+                                        '--screenshot', str(screenshot or workspace/'dashboard.png'),
+                                        *(['--browser', args.executable] if args.executable else [])],
                                        cwd=workspace, env=environment, check=True, timeout=180)
                     else:
                         client.post('/api/pilot/run').raise_for_status()

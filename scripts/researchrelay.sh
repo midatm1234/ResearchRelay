@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Start, stop, restart, or check the local ResearchRelay service (macOS/Linux).
-# Usage: scripts/researchrelay.sh {start|stop|restart|status} [port]
-# Env:   RESEARCHRELAY_ENV (mamba env name, default "researchrelay")
+# Start, stop, restart, run in the foreground, or check the local ResearchRelay service (macOS/Linux).
+# Usage: scripts/researchrelay.sh {start|stop|restart|status|run} [port]
+# Env:   RESEARCHRELAY_ENV (conda/mamba env name, default "researchrelay")
 set -euo pipefail
 
 action="${1:-}"
@@ -14,6 +14,15 @@ pids() {
   { lsof -ti "tcp:$port" -sTCP:LISTEN 2>/dev/null || true
     pgrep -f "researchrelay serve.*--port $port( |$)" 2>/dev/null || true
   } | sort -u
+}
+
+# The command that runs `researchrelay serve`: the active environment first, then mamba or conda.
+launcher() {
+  if command -v researchrelay >/dev/null 2>&1; then echo "researchrelay"
+  elif command -v mamba >/dev/null 2>&1; then echo "mamba run -n $env_name researchrelay"
+  elif command -v conda >/dev/null 2>&1; then echo "conda run --no-capture-output -n $env_name researchrelay"
+  else echo "No researchrelay, mamba or conda found on PATH; activate the environment first." >&2; exit 1
+  fi
 }
 
 stop_service() {
@@ -32,29 +41,39 @@ stop_service() {
 
 start_service() {
   if [ -n "$(pids)" ]; then echo "Already running on port $port (PIDs: $(pids | tr '\n' ' '))."; return 0; fi
+  local command
+  command="$(launcher)"
   mkdir -p "$root/.runtime"
   cd "$root"
-  if command -v mamba >/dev/null 2>&1; then
-    nohup mamba run -n "$env_name" researchrelay serve --port "$port" >"$log" 2>&1 &
-  elif command -v researchrelay >/dev/null 2>&1; then
-    nohup researchrelay serve --port "$port" >"$log" 2>&1 &
-  else
-    echo "Neither mamba nor researchrelay found on PATH." >&2; exit 1
-  fi
+  # shellcheck disable=SC2086
+  nohup $command serve --port "$port" >"$log" 2>&1 &
   for _ in $(seq 1 30); do
-    if curl -fs -o /dev/null "http://127.0.0.1:$port/workspace"; then
-      echo "ResearchRelay running at http://127.0.0.1:$port/workspace (log: $log)"; return 0
+    if curl -fs -o /dev/null "http://127.0.0.1:$port/api/health"; then
+      echo "ResearchRelay running at http://127.0.0.1:$port/ (log: $log)"; return 0
     fi
     sleep 1
   done
   echo "Did not become ready; see $log" >&2; exit 1
 }
 
+# Used by the VS Code task: stop a stale background service, then serve in this terminal.
+# Closing the terminal ends the service.
+run_foreground() {
+  local command
+  command="$(launcher)"
+  stop_service
+  cd "$root"
+  trap stop_service EXIT
+  # shellcheck disable=SC2086
+  $command serve --port "$port"
+}
+
 case "$action" in
   start)   start_service ;;
   stop)    stop_service ;;
   restart) stop_service; start_service ;;
+  run)     run_foreground ;;
   status)
     if [ -n "$(pids)" ]; then echo "Running on port $port (PIDs: $(pids | tr '\n' ' '))."; else echo "Not running on port $port."; fi ;;
-  *) echo "Usage: $0 {start|stop|restart|status} [port]" >&2; exit 2 ;;
+  *) echo "Usage: $0 {start|stop|restart|status|run} [port]" >&2; exit 2 ;;
 esac

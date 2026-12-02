@@ -8,12 +8,13 @@ import re
 import subprocess
 import threading
 import time
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import httpx
 from jsonschema import Draft202012Validator
 
-PROVIDERS = ('claude-cli', 'openai-responses', 'openai-compatible', 'command', 'manual', 'vscode')
+PROVIDERS = ('claude-cli', 'openai-responses', 'openai-compatible', 'azure-openai', 'command', 'manual', 'vscode')
+API_PROVIDERS = {'openai-responses', 'openai-compatible', 'azure-openai'}
 PROFILE_FIELDS = {'provider', 'model', 'base_url', 'api_key_env', 'command', 'allowed_tools'}
 OUTPUT_CREDENTIAL_PATTERN = re.compile(rb'(?:sk-[A-Za-z0-9_-]{24,}|gh[pousr]_[A-Za-z0-9]{24,}|github_pat_[A-Za-z0-9_]{24,}|-----BEGIN[^\r\n]*PRIVATE KEY-----)')
 
@@ -91,7 +92,23 @@ def validate_profile(profile):
         raise ValueError('The command provider requires its own executable argument array')
     if result['provider'] == 'openai-responses' and not result['api_key_env']:
         result['api_key_env'] = 'OPENAI_API_KEY'
+    if result['provider'] == 'azure-openai' and not result['api_key_env']:
+        result['api_key_env'] = 'AZURE_OPENAI_API_KEY'
     return result
+
+
+def resolve_profile(profile):
+    """Fill non-secret connection settings from this machine's environment.
+
+    Azure OpenAI reads AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_DEPLOYMENT (or
+    DEPLOYMENT_NAME) when the profile leaves them blank. Keys are never copied
+    into the profile; only the variable's name is.
+    """
+    profile = validate_profile(profile)
+    if profile['provider'] == 'azure-openai':
+        profile = validate_profile(dict(profile, base_url=profile['base_url'] or os.getenv('AZURE_OPENAI_ENDPOINT') or None,
+                                        model=profile['model'] or os.getenv('AZURE_OPENAI_DEPLOYMENT') or os.getenv('DEPLOYMENT_NAME') or None))
+    return profile
 
 
 def _provider_messages(context):
@@ -116,6 +133,152 @@ def _validate_report(report):
     return report
 
 
+def request_structured(profile, system, user, schema, name, timeout=600, transport=None, lost=None):
+    """One structured-JSON call to OpenAI Responses or a compatible endpoint.
+
+    Returns the parsed JSON object; callers validate it against their own schema.
+    """
+    lost = lost or threading.Event()
+    if lost.is_set():
+        raise ProviderError('Task claim was lost before provider execution', 'canceled')
+    profile = resolve_profile(profile)
+    azure = profile['provider'] == 'azure-openai'
+    if azure and not profile['base_url']:
+        raise ProviderError('Set your Azure OpenAI resource endpoint (AZURE_OPENAI_ENDPOINT, or --base-url)', 'configuration')
+    if not profile['model']:
+        raise ProviderError('Set the Azure OpenAI deployment name (DEPLOYMENT_NAME, AZURE_OPENAI_DEPLOYMENT, or --model)' if azure
+                            else 'Configure an explicit model in your agent profile or worker --model option', 'configuration')
+    key_name = profile['api_key_env']
+    credential = os.getenv(key_name,'') if key_name else ''
+    if key_name and not credential:
+        raise ProviderError('Provider credential is missing from this participant worker environment; chat subscriptions do not supply an API key', 'authentication')
+    headers = {'Content-Type':'application/json'}
+    if credential:
+        if azure:
+            headers['api-key'] = credential
+        else:
+            headers['Authorization'] = 'Bearer '+credential
+    base = profile['base_url'] or 'https://api.openai.com/v1'
+    if azure:
+        version = os.getenv('AZURE_OPENAI_API_VERSION')
+        if version:
+            route = f"{base}/openai/deployments/{quote(profile['model'],safe='')}/chat/completions?api-version={quote(version,safe='')}"
+        else:
+            route = (base if base.endswith('/openai/v1') else base+'/openai/v1')+'/chat/completions'
+        payload = {'model':profile['model'], 'messages':[{'role':'system','content':system},{'role':'user','content':user}],
+                   'response_format':{'type':'json_schema','json_schema':{'name':name,'schema':schema,'strict':True}}}
+    elif profile['provider'] == 'openai-responses':
+        route = base+'/responses'
+        payload = {'model':profile['model'], 'store':False,
+                   'input':[{'role':'system','content':system},{'role':'user','content':user}],
+                   'text':{'format':{'type':'json_schema','name':name,'schema':schema,'strict':True}}}
+    elif profile['provider'] == 'openai-compatible':
+        route = base+'/chat/completions'
+        payload = {'model':profile['model'], 'messages':[{'role':'system','content':system},{'role':'user','content':user}],
+                   'response_format':{'type':'json_object'}}
+    else:
+        raise ProviderError('This adapter supports OpenAI Responses or a configured compatible endpoint', 'configuration')
+    try:
+        with httpx.Client(timeout=timeout, transport=transport, trust_env=False) as client:
+            response = client.post(route,headers=headers,json=payload)
+    except httpx.HTTPError:
+        raise ProviderError('Provider request failed or timed out; check local connectivity and the configured endpoint', 'unavailable') from None
+    if lost.is_set():
+        raise ProviderError('Task claim was lost during provider execution; its output was not submitted', 'canceled')
+    if response.status_code>=400:
+        code = 'authentication' if response.status_code in {401,403} else 'rate_limit' if response.status_code==429 else 'provider_failure'
+        hint = ' Check the endpoint and deployment name.' if azure and response.status_code==404 else ''
+        raise ProviderError(f'Provider request failed (HTTP {response.status_code}); verify local credentials, model access, quota, and endpoint configuration.{hint}', code)
+    try:
+        envelope = response.json()
+        if profile['provider'] == 'openai-responses':
+            if envelope.get('status') in {'failed','incomplete','cancelled'}:
+                raise ProviderError('Provider did not complete the requested report', 'invalid_output')
+            contents = [content for item in envelope.get('output',[]) if item.get('type')=='message'
+                        for content in item.get('content',[])]
+            if any(content.get('type')=='refusal' for content in contents):
+                raise ProviderError('Provider declined the request; ask a participant to review the task scope', 'refusal')
+            output = ''.join(content.get('text','') for content in contents if content.get('type')=='output_text')
+        else:
+            message = envelope['choices'][0]['message']
+            if message.get('refusal'):
+                raise ProviderError('Provider declined the request; ask a participant to review the task scope', 'refusal')
+            output = message['content']
+        return json.loads(output)
+    except (ValueError,TypeError,KeyError,IndexError,AttributeError):
+        raise ProviderError('Provider returned invalid or incomplete JSON; its output was not submitted', 'invalid_output') from None
+
+
+def _json_object(text):
+    """Parse a JSON object from model text that may be wrapped in a code fence."""
+    text = (text or '').strip()
+    if text.startswith('```'):
+        text = text.split('\n',1)[1] if '\n' in text else ''
+        text = text.rsplit('```',1)[0]
+    start, end = text.find('{'), text.rfind('}')
+    if start<0 or end<start:
+        raise ValueError('no JSON object')
+    return json.loads(text[start:end+1])
+
+
+def _child_environment():
+    return {key:value for key,value in os.environ.items() if not key.upper().startswith('RESEARCHRELAY_')}
+
+
+def complete_structured(profile, system, user, schema, name, timeout=300, transport=None):
+    """Interactive structured call for any provider that can answer a single prompt.
+
+    claude-cli runs `claude -p` with every tool disabled; command receives
+    {role, system, input, schema} on stdin and prints one JSON object.
+    """
+    profile = validate_profile(profile)
+    provider = profile['provider']
+    if provider in API_PROVIDERS:
+        result = request_structured(profile,system,user,schema,name,timeout,transport)
+    elif provider == 'claude-cli':
+        prompt = (system+'\n\nRespond with exactly one JSON object and nothing else. It must match this JSON schema:\n'
+                  +json.dumps(schema)+'\n\nINPUT (JSON):\n'+user)
+        command = ['claude','-p','--output-format','json','--max-turns','1','--tools','']
+        if profile.get('model'):
+            command.extend(['--model',profile['model']])
+        try:
+            process = subprocess.run(command,input=prompt,capture_output=True,text=True,encoding='utf-8',
+                                     timeout=timeout,env=_child_environment())
+        except FileNotFoundError:
+            raise ProviderError('Claude CLI was not found; install and sign in to Claude Code in this terminal', 'configuration') from None
+        except subprocess.TimeoutExpired:
+            raise ProviderError('Claude CLI did not answer before the timeout', 'unavailable') from None
+        if process.returncode:
+            raise ProviderError(f'Claude CLI exited {process.returncode}; check its sign-in and model access in this terminal', 'provider_failure')
+        try:
+            envelope = json.loads(process.stdout)
+            if envelope.get('is_error'):
+                raise ProviderError('Claude CLI reported an error; check its sign-in and model access', 'provider_failure')
+            result = _json_object(envelope.get('result',''))
+        except (ValueError,TypeError,AttributeError):
+            raise ProviderError('Claude CLI returned text that is not the requested JSON object', 'invalid_output') from None
+    elif provider == 'command':
+        payload = json.dumps({'role':name,'system':system,'input':json.loads(user),'schema':schema},ensure_ascii=False)
+        try:
+            process = subprocess.run(profile['command'],input=payload,capture_output=True,text=True,encoding='utf-8',
+                                     timeout=timeout,env=_child_environment())
+        except OSError:
+            raise ProviderError('Configured local agent command could not start; check its executable and environment', 'configuration') from None
+        except subprocess.TimeoutExpired:
+            raise ProviderError('Local agent command did not answer before the timeout', 'unavailable') from None
+        if process.returncode:
+            raise ProviderError('Local agent command failed; inspect its output in your environment', 'provider_failure')
+        try:
+            result = _json_object(process.stdout)
+        except ValueError:
+            raise ProviderError('Local agent command did not print one JSON object', 'invalid_output') from None
+    else:
+        raise ProviderError('Use claude-cli, openai-responses, openai-compatible, or command for an interactive agent', 'configuration')
+    if not isinstance(result,dict) or list(Draft202012Validator(schema).iter_errors(result)):
+        raise ProviderError(f'Agent returned JSON that does not match the {name} schema', 'invalid_output')
+    return result
+
+
 class APIReportProvider:
     def __init__(self, profile, timeout=600, transport=None):
         self.profile = validate_profile(profile)
@@ -123,60 +286,9 @@ class APIReportProvider:
         self.transport = transport
 
     def generate(self, context, lost=None):
-        lost = lost or threading.Event()
-        if lost.is_set():
-            raise ProviderError('Task claim was lost before provider execution', 'canceled')
-        profile = self.profile
-        if not profile['model']:
-            raise ProviderError('Configure an explicit model in your agent profile or worker --model option', 'configuration')
-        key_name = profile['api_key_env']
-        credential = os.getenv(key_name,'') if key_name else ''
-        if key_name and not credential:
-            raise ProviderError('Provider credential is missing from this participant worker environment; chat subscriptions do not supply an API key', 'authentication')
         system, user = _provider_messages(context)
-        headers = {'Content-Type':'application/json'}
-        if credential:
-            headers['Authorization'] = 'Bearer '+credential
-        base = profile['base_url'] or 'https://api.openai.com/v1'
-        if profile['provider'] == 'openai-responses':
-            route = base+'/responses'
-            payload = {'model':profile['model'], 'store':False,
-                       'input':[{'role':'system','content':system},{'role':'user','content':user}],
-                       'text':{'format':{'type':'json_schema','name':'research_report','schema':REPORT_SCHEMA,'strict':True}}}
-        elif profile['provider'] == 'openai-compatible':
-            route = base+'/chat/completions'
-            payload = {'model':profile['model'], 'messages':[{'role':'system','content':system},{'role':'user','content':user}],
-                       'response_format':{'type':'json_object'}}
-        else:
-            raise ProviderError('This adapter supports OpenAI Responses or a configured compatible endpoint', 'configuration')
-        try:
-            with httpx.Client(timeout=self.timeout, transport=self.transport, trust_env=False) as client:
-                response = client.post(route,headers=headers,json=payload)
-        except httpx.HTTPError:
-            raise ProviderError('Provider request failed or timed out; check local connectivity and the configured endpoint', 'unavailable') from None
-        if lost.is_set():
-            raise ProviderError('Task claim was lost during provider execution; its output was not submitted', 'canceled')
-        if response.status_code>=400:
-            code = 'authentication' if response.status_code in {401,403} else 'rate_limit' if response.status_code==429 else 'provider_failure'
-            raise ProviderError(f'Provider request failed (HTTP {response.status_code}); verify local credentials, model access, quota, and endpoint configuration', code)
-        try:
-            envelope = response.json()
-            if profile['provider'] == 'openai-responses':
-                if envelope.get('status') in {'failed','incomplete','cancelled'}:
-                    raise ProviderError('Provider did not complete the requested report', 'invalid_output')
-                contents = [content for item in envelope.get('output',[]) if item.get('type')=='message'
-                            for content in item.get('content',[])]
-                if any(content.get('type')=='refusal' for content in contents):
-                    raise ProviderError('Provider declined the request; ask a participant to review the task scope', 'refusal')
-                output = ''.join(content.get('text','') for content in contents if content.get('type')=='output_text')
-            else:
-                message = envelope['choices'][0]['message']
-                if message.get('refusal'):
-                    raise ProviderError('Provider declined the request; ask a participant to review the task scope', 'refusal')
-                output = message['content']
-            return _validate_report(json.loads(output))
-        except (ValueError,TypeError,KeyError,IndexError,AttributeError):
-            raise ProviderError('Provider returned invalid or incomplete JSON; its output was not submitted', 'invalid_output') from None
+        return _validate_report(request_structured(self.profile,system,user,REPORT_SCHEMA,'research_report',
+                                                   self.timeout,self.transport,lost))
 
 
 class CommandReportProvider:
@@ -221,7 +333,7 @@ class CommandReportProvider:
 
 def generate_report(profile, context, timeout=600, lost=None, workspace=None):
     provider = validate_profile(profile)['provider']
-    if provider in {'openai-responses','openai-compatible'}:
+    if provider in API_PROVIDERS:
         return APIReportProvider(profile,timeout).generate(context,lost)
     if provider=='command':
         return CommandReportProvider(profile,timeout).generate(context,lost,workspace)

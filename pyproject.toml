@@ -12,6 +12,7 @@ dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1", "pydantic>=2.10,<3", "P
 [project.optional-dependencies]
 dev = ["pytest>=8,<10"]
 browser = ["playwright>=1.64,<2"]
+anthropic = ["anthropic>=0.70,<2"]
 
 [project.scripts]
 researchrelay = "researchrelay.cli:main"
@@ -21,6 +22,7 @@ include = ["researchrelay*"]
 
 [tool.setuptools.package-data]
 researchrelay = ["static/*", "schemas/*.json"]
+"researchrelay.hackathon" = ["static/*", "curriculum/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

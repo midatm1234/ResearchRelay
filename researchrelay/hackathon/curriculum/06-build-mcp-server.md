@@ -41,10 +41,12 @@ You need Python 3.10 or newer. In a new folder, create a virtual environment and
 ```bash
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install "mcp[cli]"
+pip install "mcp[cli]<2"
 ```
 
-(If you use `uv`, `uv init` then `uv add "mcp[cli]"` does the same.)
+(If you use `uv`, `uv init` then `uv add "mcp[cli]<2"` does the same.)
+
+The `<2` matters. This lesson uses version 1 of the SDK, where the server class is `FastMCP`. Version 2 renamed it to `MCPServer` and changed other APIs, so the code below fails with `No module named 'mcp.server.fastmcp'` if pip installs version 2.
 
 ```visual terminal
 title: Set up the project
@@ -54,12 +56,12 @@ steps:
     note: Create an isolated Python environment for this project.
   - command: source .venv/bin/activate
     note: Activate it, so python and pip use the environment. On Windows, run .venv\Scripts\activate instead.
-  - command: pip install "mcp[cli]"
+  - command: pip install "mcp[cli]<2"
     output: |
-      Collecting mcp[cli]
+      Collecting mcp<2 (from mcp[cli]<2)
       ...
-      Successfully installed mcp-... (and its dependencies)
-    note: Install the official MCP Python SDK together with the mcp command-line tool.
+      Successfully installed mcp-1... (and its dependencies)
+    note: Install version 1 of the official MCP Python SDK together with the mcp command-line tool. This lesson's code needs version 1.
   - command: mcp --help
     output: |
       Usage: mcp [OPTIONS] COMMAND [ARGS]...

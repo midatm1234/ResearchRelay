@@ -67,7 +67,7 @@ def test_rate_limit_is_shared_through_the_database(tmp_path):
 def test_builtin_modules_are_valid_and_cover_the_topics():
     modules = curriculum.builtin_modules()
     assert {'agents-101', 'tool-use', 'context-engineering', 'agent-skills', 'mcp-basics', 'build-mcp-server', 'okf',
-            'multi-agent', 'evals-safety'} <= set(modules)
+            'multi-agent', 'evals-safety', 'earth-science-agents'} <= set(modules)
     for module in modules.values():
         assert module.sections and module.checkpoints and module.objectives
         for checkpoint in module.checkpoints:

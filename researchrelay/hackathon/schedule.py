@@ -54,7 +54,7 @@ EVENT_TYPES = {
         'phases': [('registration', -DAY, 0), ('learning', 0, 14*DAY), ('closing', 14*DAY, 14*DAY + HOUR)],
         'features': {'teams': False, 'submissions': False},
         'modules': ['agents-101', 'tool-use', 'context-engineering', 'agent-skills', 'mcp-basics', 'build-mcp-server',
-                    'okf', 'multi-agent', 'evals-safety'],
+                    'okf', 'multi-agent', 'evals-safety', 'earth-science-agents'],
     },
 }
 

@@ -184,7 +184,7 @@ More lesson text.
 
 **Check** validates it and reports the first problem. Each `## ` heading starts a section (headings inside code blocks are ignored). The tutor never sees checkpoint answers or reference answers when it talks to learners, so it cannot leak them.
 
-Built-in lessons: *What is an AI agent?*, *Tools and the agent loop*, *Context engineering for agents*, *Agent Skills*, *The Model Context Protocol*, *Build your first MCP server*, *Open Knowledge Format*, *Multi-agent systems*, *Evaluating and securing agents*.
+Built-in lessons: *What is an AI agent?*, *Tools and the agent loop*, *Context engineering for agents*, *Agent Skills*, *The Model Context Protocol*, *Build your first MCP server*, *Open Knowledge Format*, *Multi-agent systems*, *Evaluating and securing agents*, *Agents for Earth science data*.
 
 ## Serving it for real
 

@@ -142,7 +142,7 @@ researchrelay hackathon serve          # first run prints an organizer key once;
 
 Open http://127.0.0.1:8100/organize, sign in with the key, and choose **New event**:
 
-1. **Set it up**: the event type, what to teach (built-in lessons on agents, tools, context, Agent Skills, MCP, building an MCP server, OKF, multi-agent systems, and evaluation and safety, or your own), the schedule, tracks and judging rubric, event information, and agent settings.
+1. **Set it up**: the event type, what to teach (built-in lessons on agents, tools, context, Agent Skills, MCP, building an MCP server, OKF, multi-agent systems, evaluation and safety, and agents for Earth science data, or your own), the schedule, tracks and judging rubric, event information, and agent settings.
 2. **Access & keys**: the join code, the agent's model (Anthropic, OpenAI, Azure OpenAI, an OpenAI-compatible endpoint, the Claude Code CLI, or built-in rules with no model) and its API key, stored encrypted, plus any keys or links to hand out to participants.
 3. **Go live** and press **Present** for a projector screen with the join code, a QR code to scan, and a live countdown. Participants scan it, or open http://YOUR-ADDRESS/ and enter the code.
 
